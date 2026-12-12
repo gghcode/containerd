@@ -149,6 +149,8 @@ type UpdateFunc func(Status) (Status, error)
 type StatusStorage interface {
 	// Get a container status.
 	Get() Status
+	// StateAndCreatedAt returns the state and creation time from the same snapshot.
+	StateAndCreatedAt() (runtime.ContainerState, int64)
 	// UpdateSync updates the container status and the on disk checkpoint.
 	// Note that the update MUST be applied in one transaction.
 	UpdateSync(UpdateFunc) error
@@ -208,6 +210,13 @@ func (s *statusStorage) Get() Status {
 	// Deep copy is needed in case some fields in Status are updated after Get()
 	// is called.
 	return deepCopyOf(s.status)
+}
+
+// StateAndCreatedAt reads the fields needed for listing without copying resources.
+func (s *statusStorage) StateAndCreatedAt() (runtime.ContainerState, int64) {
+	s.RLock()
+	defer s.RUnlock()
+	return s.status.State(), s.status.CreatedAt
 }
 
 func deepCopyOf(s Status) Status {

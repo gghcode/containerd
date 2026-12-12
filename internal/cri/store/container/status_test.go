@@ -86,7 +86,9 @@ func TestContainerState(t *testing.T) {
 	}{
 		"unknown state": {
 			status: Status{
-				Unknown: true,
+				CreatedAt: 1,
+				StartedAt: 2,
+				Unknown:   true,
 			},
 			state: runtime.ContainerState_CONTAINER_UNKNOWN,
 		},
@@ -117,6 +119,15 @@ func TestContainerState(t *testing.T) {
 	} {
 		t.Run(c, func(t *testing.T) {
 			assertlib.Equal(t, test.state, test.status.State())
+
+			for _, store := range []StatusStorage{
+				&statusStorage{status: test.status},
+				&fakeStatusStorage{status: test.status},
+			} {
+				state, createdAt := store.StateAndCreatedAt()
+				assertlib.Equal(t, test.state, state, "%T", store)
+				assertlib.Equal(t, test.status.CreatedAt, createdAt, "%T", store)
+			}
 		})
 	}
 }

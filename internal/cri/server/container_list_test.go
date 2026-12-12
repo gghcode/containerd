@@ -48,7 +48,7 @@ func TestToCRIContainer(t *testing.T) {
 			Config:    config,
 			ImageRef:  "test-image-ref",
 		},
-		containerstore.WithFakeStatus(
+		containerstore.WithStatus(
 			containerstore.Status{
 				Pid:        1234,
 				CreatedAt:  createdAt,
@@ -57,10 +57,14 @@ func TestToCRIContainer(t *testing.T) {
 				ExitCode:   1,
 				Reason:     "test-reason",
 				Message:    "test-message",
+				Resources: &runtime.ContainerResources{
+					Linux: &runtime.LinuxContainerResources{CpuShares: 1024},
+				},
 			},
+			t.TempDir(),
 		),
 	)
-	assert.NoError(t, err)
+	require.NoError(t, err)
 	expect := &runtime.Container{
 		Id:           "test-id",
 		PodSandboxId: "test-sandbox-id",
@@ -75,6 +79,25 @@ func TestToCRIContainer(t *testing.T) {
 	}
 	c := toCRIContainer(container)
 	assert.Equal(t, expect, c)
+}
+
+func BenchmarkToCRIContainer(b *testing.B) {
+	// Use real status storage because the fake does not copy resources on Get.
+	status := containerstore.Status{
+		CreatedAt: 1,
+		StartedAt: 2,
+		Resources: &runtime.ContainerResources{
+			Linux: &runtime.LinuxContainerResources{CpuShares: 1024},
+		},
+	}
+	c, err := containerstore.NewContainer(containerstore.Metadata{ID: "test-id"},
+		containerstore.WithStatus(status, b.TempDir()))
+	require.NoError(b, err)
+
+	b.ReportAllocs()
+	for b.Loop() {
+		toCRIContainer(c)
+	}
 }
 
 func TestFilterContainers(t *testing.T) {

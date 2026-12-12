@@ -44,7 +44,7 @@ func (c *criService) ListContainers(ctx context.Context, r *runtime.ListContaine
 
 // toCRIContainer converts internal container object into CRI container.
 func toCRIContainer(container containerstore.Container) *runtime.Container {
-	status := container.Status.Get()
+	state, createdAt := container.Status.StateAndCreatedAt()
 	return &runtime.Container{
 		Id:           container.ID,
 		PodSandboxId: container.SandboxID,
@@ -64,8 +64,8 @@ func toCRIContainer(container containerstore.Container) *runtime.Container {
 		// - ImageId (used for kubelet GC) is correct with the config digest
 		// - ImageRef has historically remained the config digest for backwards compatibility
 		ImageId:     container.ImageRef,
-		State:       status.State(),
-		CreatedAt:   status.CreatedAt,
+		State:       state,
+		CreatedAt:   createdAt,
 		Labels:      container.Config.GetLabels(),
 		Annotations: container.Config.GetAnnotations(),
 	}

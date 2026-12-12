@@ -16,7 +16,11 @@
 
 package container
 
-import "sync"
+import (
+	"sync"
+
+	runtime "k8s.io/cri-api/pkg/apis/runtime/v1"
+)
 
 // WithFakeStatus adds fake status to the container.
 func WithFakeStatus(status Status) Opts {
@@ -40,6 +44,11 @@ func (f *fakeStatusStorage) Get() Status {
 	f.RLock()
 	defer f.RUnlock()
 	return f.status
+}
+
+func (f *fakeStatusStorage) StateAndCreatedAt() (runtime.ContainerState, int64) {
+	status := f.Get()
+	return status.State(), status.CreatedAt
 }
 
 func (f *fakeStatusStorage) UpdateSync(u UpdateFunc) error {
